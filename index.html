@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Троянди для Дарьї</title>
+<meta name="claude:search" content="Анімований букет троянд із потоку символів на чорному тлі, цифровий подарунок. Квіти розпускаються й повільно обертаються, дотик повторює розквіт.">
+<style>
+:root{color-scheme:dark;--bg:#000;--text:#fff3ee}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:manipulation}
+p{position:fixed;left:0;right:0;bottom:0;margin:0;padding:0 20px calc(28px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--text);font:italic 26px/1.35 Georgia,serif;pointer-events:none;opacity:0;transition:opacity 2s}
+p.on{opacity:1}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#000;color:var(--text);font:24px/1.4 Georgia,serif;text-align:center;padding:24px}
+#intro[hidden]{display:none}
+button{font:18px Georgia,serif;color:#fff;background:#b80a4a;border:0;border-radius:999px;padding:16px 32px;cursor:pointer}
+small{display:block;font-size:15px;opacity:.6;margin-bottom:8px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Букет троянд із символів"></canvas>
+<div id="intro"><div>У мене для тебе єсть коє шо</div><button id="open">Открить</button></div>
+<p id="msg">Люблю тебе Дарья ❤️</p>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),msg=document.getElementById('msg');
+const sym=[..."ЛЮБЛЮТЕБЕДАРЬЯ♥♡✦✧*+×#@&%$?!=<>{}[]/0123456789ABXZ∞♪"];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pts=[];
+const add=(p,color,o)=>pts.push(Object.assign({p,color},o));
+// троянди: x, y, z, відтінок, розмір
+const flowers=[[0,3.7,.2,0,1.35],[-2.2,2.7,.3,1,1.1],[2.2,2.8,0,1,1.1],[-.9,1.8,1.3,2,1],[1.2,1.9,1.2,0,1],[-1.1,3.8,-1.1,2,1],[1.4,3.9,-1,0,.95]];
+const tones=[['#e0103c','#ff6b85'],['#ff3f7f','#ffb0cc'],['#b80a4a','#ff4f8b']];
+flowers.forEach(([fx,fy,fz,tone,size],f)=>{
+  for(let n=0;n<17;n++){ // пелюстки по спіралі
+    const q=n/16,a0=n*2.4+f;
+    for(let i=1;i<=9;i++)for(let j=-6;j<=6;j++){
+      const u=i/9,v=j/6;
+      add([fx,fy,fz],tones[tone][i==9||(i==8&&Math.abs(j)>3)?1:0],{rose:{a:a0+v*(1.5-q*.6),q,u:u*(1-v*v*v*v*.2),size},f});
+    }
+  }
+  for(let i=0;i<30;i++){ // стебла
+    const u=i/30;
+    for(let s=-1;s<=1;s+=2)add([fx*u*u+s*.07,-4.8+(fy+4.8)*u,fz*u*u],u>.5?'#55c878':'#2f8f52',{});
+  }
+});
+[[-1,-2.8],[1,-2.1],[-1,-.6],[1,.1]].forEach(([s,y])=>{for(let i=0;i<=16;i++)for(let j=-4;j<=4;j++){ // листя
+  const u=i/16,w=Math.sin(Math.PI*u);
+  add([s*u*2.3,y+u*1.1+j*.13*w,.5+Math.abs(j)*.04],j?'#3fae66':'#a4f0b4',{});
+}});
+const sparks=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),v:rnd(.02,.08),i:Math.random()*sym.length|0}));
+const pick=(col,row,now)=>{const n=Math.floor(row-now/1000*(3+(col*7%5)))*13+col*31;return sym[((n%sym.length)+sym.length)%sym.length]};
+
+let W,H,start=Infinity,spin=0,down=null;
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+document.getElementById('open').onclick=()=>{document.getElementById('intro').hidden=true;start=performance.now()};
+c.addEventListener('pointerdown',e=>{down={x:e.clientX,last:e.clientX,moved:false};c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(!down)return;spin+=(e.clientX-down.last)*.01;down.last=e.clientX;if(Math.abs(e.clientX-down.x)>8)down.moved=true});
+c.addEventListener('pointerup',()=>{if(down&&!down.moved)start=performance.now();down=null});
+c.addEventListener('pointercancel',()=>down=null);
+pts.forEach(o=>{o.rx=Math.random();o.ry=Math.random();o.seed=Math.random()});
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+
+function draw(now){
+  const t=start===Infinity?-1:calm?20:(now-start)/1000;
+  msg.classList.toggle('on',t>4.5);
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
+  x.textAlign='center';x.textBaseline='middle';
+  const g=Math.max(6,Math.min(W/58,H/95)),time=calm?0:now;
+  x.font=`bold ${g*1.25}px monospace`;
+  sparks.forEach(s=>{x.globalAlpha=.3;x.fillStyle='#ffd0dc';x.fillText(sym[(s.i+(time/300|0))%sym.length],s.x*W,((s.y+time/1000*s.v)%1)*H)});
+  const rot=spin+(calm?0:now/3500),cs=Math.cos(rot),sn=Math.sin(rot);
+  const unit=Math.min(W/8,H/13.5),cells=new Map();
+  for(const o of pts){
+    let [px,py,pz]=o.p,alpha=t<0?0:ease(t*2);
+    const gather=calm?1:ease((t-o.seed*1.2)/2);
+    if(o.rose){
+      const {a,q,u,size}=o.rose,open=ease((t-2-o.f*.2)/3);
+      const r=size*(.2+q*(.55+.55*open))*Math.sin(u*1.45+q*open*u*u*.5);
+      px+=Math.cos(a)*r;pz+=Math.sin(a)*r;
+      py+=size*((1.15-q*.45)*u*u-q*open*u*u*u*.35-.3);
+    }
+    const X=px*cs-pz*sn,Z=px*sn+pz*cs,Y=py+Z*.45,k=14/(14-Z);
+    const sx=o.rx*W+(W/2+X*unit*k-o.rx*W)*gather,sy=o.ry*H+(H*.45-Y*unit*k-o.ry*H)*gather;
+    const col=Math.round(sx/g),row=Math.round(sy/(g*1.15));
+    const key=col+','+row,old=cells.get(key);
+    if(alpha>0&&(!old||Z>old.Z))cells.set(key,{col,row,Z,alpha,color:o.color});
+  }
+  for(const q of cells.values()){
+    const wave=.75+.25*Math.sin(q.row*.45-time/160+q.col*1.7);
+    x.globalAlpha=q.alpha*wave*Math.max(.5,Math.min(1,.8+q.Z*.14));
+    x.fillStyle=q.color;
+    x.fillText(pick(q.col,q.row,time),q.col*g,q.row*g*1.15);
+  }
+  x.globalAlpha=1;
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
